@@ -185,7 +185,7 @@
         #briefingText, #calendarContainer p { line-height: 1.45; }
         #draftStatus:empty, #lastUpdated:empty { display: none; }
         #lastUpdated { margin-top: 10px; }
-        .top-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+        .countdown-row { display: grid; grid-template-columns: minmax(0, 19rem); margin: 12px 0; }
         .top-card { min-width: 0; min-height: 0; margin: 0; padding: 12px; }
         .top-card h3 { margin: 0 0 6px; font-size: .95rem; }
         .top-card .big { font-size: 1.65rem; overflow-wrap: anywhere; }
@@ -320,23 +320,7 @@
             <div id="calendarContainer">Sign in to see your Outlook agenda.</div>
         </div>
         </div>
-    <div class="top-row">
-        <div class="top-card task-active">
-            <h3>Active tasks</h3>
-            <div class="big" id="myDayCount">—</div>
-        </div>
-        <div class="top-card task-due">
-            <h3>Due Today</h3>
-            <div class="big" id="dueTodayCount">—</div>
-        </div>
-        <div class="top-card task-overdue">
-            <h3>Overdue</h3>
-            <div class="big" id="overdueCount">—</div>
-        </div>
-        <div class="top-card">
-            <h3>Upcoming Events</h3>
-            <div class="big" id="calendarCount">—</div>
-        </div>
+    <div class="countdown-row">
         <div class="top-card">
             <h3>Countdown</h3>
             <div id="countdownName">Belgium Trip</div>
@@ -390,7 +374,7 @@
         </div>
     </div>
     <script>
-        const VERSION = '1.13.0';
+        const VERSION = '1.14.0';
 document.getElementById('dashboardVersion').textContent = 'v' + VERSION;
         let pca = null;
         const signInButton = document.getElementById('signInButton');
@@ -543,13 +527,9 @@ async function loadDashboard(account, accessToken) {
         const now = new Date();
         const [calendar, tasks] = await Promise.allSettled([loadCalendar(headers, now), loadTodo(headers, now)]);
         if (calendar.status === 'rejected') {
-            document.getElementById('calendarCount').textContent = '—';
             document.getElementById('calendarContainer').textContent = 'Outlook Calendar unavailable.';
         }
         if (tasks.status === 'rejected') {
-            document.getElementById('myDayCount').textContent = '—';
-            document.getElementById('overdueCount').textContent = '—';
-            document.getElementById('dueTodayCount').textContent = '—';
         }
         renderBriefing(calendar.value, tasks.value, new Date());
         return { calendar: calendar.value, tasks: tasks.value, now };
@@ -875,8 +855,6 @@ async function loadCalendar(headers, now) {
         section.append(rows);
     }
 
-    const upcoming = events.filter(event => event.endsAt > now);
-    document.getElementById('calendarCount').textContent = upcoming.length + (partial ? ' (partial)' : '');
     return { today: today.length, partial, unavailable, todayRows: today.map(event => agendaEventLine(event, false)) };
 }
 
@@ -897,9 +875,6 @@ async function loadTodo(headers, now) {
             if (due === today) dueToday++;
         }
     }
-    document.getElementById('myDayCount').textContent = active;
-    document.getElementById('overdueCount').textContent = overdue;
-    document.getElementById('dueTodayCount').textContent = dueToday;
     return { active, overdue, today: dueToday };
 }
 
