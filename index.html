@@ -84,9 +84,6 @@
             float: right
         }
 
-        .next-event {
-            border-left: 4px solid #38bdf8
-        }
 
         .loading {
             color: #fbbf24
@@ -117,23 +114,6 @@
             margin: 5px 0 12px;
             padding: 8px
         }
-
-        .ideas-capture textarea, .ideas-capture select {
-            box-sizing: border-box; font: inherit; color: white;
-            background: #0f172a; border: 1px solid #475569; border-radius: 8px; padding: 10px;
-        }
-        .ideas-capture textarea { width: 100%; min-height: 90px; resize: vertical; margin-bottom: 12px; }
-        .ideas-controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
-        .ideas-capture button { font: inherit; border: 1px solid #475569; border-radius: 8px;
-            padding: 9px 14px; cursor: pointer; background: #0f172a; color: white; }
-        .ideas-capture button[type=submit] { background: #38bdf8; color: #0f172a; font-weight: bold; border-color: #38bdf8; }
-        .idea-entry { display: flex; justify-content: space-between; gap: 15px; align-items: center;
-            border-top: 1px solid #334155; padding: 12px 0; }
-        .idea-entry div { min-width: 0; overflow-wrap: anywhere; }
-        .idea-entry p { margin: 0 0 6px; white-space: pre-wrap; }
-        .idea-entry small, #ideasStatus { color: #94a3b8; }
-        #ideasList { max-height: 260px; overflow-y: auto; margin-top: 12px; }
-        .ideas-capture :focus-visible { outline: 2px solid #38bdf8; outline-offset: 3px; }
 
         .daily-apps {
             position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
@@ -241,11 +221,6 @@
         .agenda-week summary { padding: 12px 0; color: #bae6fd; font-weight: bold; cursor: pointer; }
         .agenda-week summary:focus-visible { outline: 2px solid #38bdf8; outline-offset: 3px; }
 
-        .next-event:has(.agenda-shared .next-event-time) { border-inline-start-color: #86efac; }
-        .next-event:has(.agenda-both .next-event-time) { border-inline-start-color: #c4b5fd; }
-        .next-event-time { display: block; font-size: clamp(1.4rem, 4vw, 1.95rem);
-            line-height: 1.2; color: var(--event-color, #7dd3fc); }
-        .next-event-title { margin: 7px 0 0; font-weight: bold; }
         .agenda-date { color: #cbd5e1; font-size: .8rem; font-weight: normal; margin-inline-start: .55rem; }
 
         .section-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
@@ -253,12 +228,10 @@
             padding: 0 12px; border: 1px solid #475569; border-radius: 8px;
             color: #bae6fd; text-decoration: none; }
         .section-links a:hover { background: #1e293b; }
-        .section-links a:focus-visible, .later-tasks summary:focus-visible {
+        .section-links a:focus-visible {
             outline: 2px solid #38bdf8; outline-offset: 2px; }
-        #outlook-agenda, #dashboard-tasks, #dashboard-activity { scroll-margin-top: 12px; }
+        #outlook-agenda, #dashboard-activity { scroll-margin-top: 12px; }
         #briefingText { white-space: pre-line; font-weight: 600; line-height: 1.6; }
-        .later-tasks { margin-top: 14px; border-top: 1px solid #475569; }
-        .later-tasks summary { margin: 0; padding: 12px 0; color: #bae6fd; cursor: pointer; font-weight: bold; }
 
         .briefing-card { border: 1px solid #38516b; background: linear-gradient(130deg, #223951, #1e293b 65%); }
         #outlookBriefStatus:empty { display: none; }
@@ -313,7 +286,6 @@
     <main>
         <nav class="section-links" aria-label="Jump to dashboard section">
             <a href="#outlook-agenda">Agenda</a>
-            <a href="#dashboard-tasks">Tasks</a>
             <a href="#dashboard-activity">Activity</a>
         </nav>
         <div class="daily-overview">
@@ -342,10 +314,6 @@
         <ul id="parked-projects-list" hidden></ul>
         <iframe id="parked-projects-share" title="Share pinned projects from ProjectTrack" hidden></iframe>
     </section>
-    <div class="card next-event">
-        <h2>Next Event</h2>
-        <div id="nextEventCard">No events loaded.</div>
-    </div>
             </div>
         <div class="calendar-panel card" id="outlook-agenda">
             <h2>Outlook Agenda</h2>
@@ -379,11 +347,6 @@
             <p id="countdownStatus" class="subtitle" role="status"></p>
         </div>
     </div>
-        <div class="tasks-panel card" id="dashboard-tasks">
-            <h2>Tasks</h2>
-            <p class="subtitle">Timed alerts come from Microsoft To Do. <a class="todo-link" href="https://to-do.live.com/tasks/" target="_blank" rel="noopener">Open Microsoft To Do ↗</a></p>
-            <div id="tasksContainer">Sign in to see your tasks.</div>
-        </div>
     </main>
     <section class="activity-section" id="dashboard-activity" aria-labelledby="activityHeading">
         <div class="activity-heading"><h2 id="activityHeading">Activity totals <small>All time</small></h2>
@@ -407,26 +370,6 @@
         <p id="fitnessConnectionStatus" class="subtitle activity-note" role="status">Connect WinterFit, sign in, then share your saved activity totals.</p>
         <p id="paddleConnectionStatus" class="subtitle activity-note" role="status">Connect PaddleTrack to share combined OC1 + OC6 totals from its latest imported snapshot.</p>
     </section>
-    <section class="card ideas-capture" aria-labelledby="ideasHeading">
-        <h2 id="ideasHeading">💡 Got an idea? Drop it here.</h2>
-        <p><a style="color:#38bdf8" href="https://daily-planner-launchpad.navybetta5.chatgpt.site/?view=ideas" target="_blank" rel="noopener">🌱 Open Idea Garden ↗</a></p>
-        <p class="subtitle">A thought now. A project later.</p>
-        <form id="ideasForm">
-            <label for="ideaText">Your idea</label>
-            <textarea id="ideaText" maxlength="10000" required placeholder="Pool Stock: add a low-stock warning…"></textarea>
-            <div class="ideas-controls">
-                <label for="ideaDestination">Send to</label>
-                <select id="ideaDestination">
-                    <option>Ideas Inbox</option><option>Daily Planner</option><option>ProjectTrack</option>
-                    <option>Pool Stock</option><option>PaddleTrack</option><option>Ski Pass</option>
-                </select>
-                <button type="submit" id="saveIdeaButton">Save idea</button>
-            </div>
-        </form>
-        <p class="subtitle"><small>Save opens Idea Garden to add your idea there too. Allow its popup and sign in if asked. Both lists use this browser; use Idea Garden’s Save to OneDrive for a cloud copy. Destinations are labels.</small></p>
-        <div id="ideasStatus" role="status" aria-live="polite"></div>
-        <div id="ideasList" aria-label="Saved ideas"></div>
-    </section>
     <div class="version">
        <span id="dashboardVersion"></span> • Planning overview • Activity Totals
         </div>
@@ -447,7 +390,7 @@
         </div>
     </div>
     <script>
-        const VERSION = '1.12.5';
+        const VERSION = '1.13.0';
 document.getElementById('dashboardVersion').textContent = 'v' + VERSION;
         let pca = null;
         const signInButton = document.getElementById('signInButton');
@@ -502,7 +445,6 @@ document.getElementById('dashboardVersion').textContent = 'v' + VERSION;
 let accountForRefresh;
 let refreshing = false;
 let weekExpanded = false;
-const expandedTaskGroups = new Set();
 const briefingZone = 'America/Vancouver';
 const refreshButton = document.getElementById('refreshBriefing');
 const draftButton = document.getElementById('draftBriefing');
@@ -603,13 +545,11 @@ async function loadDashboard(account, accessToken) {
         if (calendar.status === 'rejected') {
             document.getElementById('calendarCount').textContent = '—';
             document.getElementById('calendarContainer').textContent = 'Outlook Calendar unavailable.';
-            document.getElementById('nextEventCard').textContent = 'Outlook Calendar unavailable.';
         }
         if (tasks.status === 'rejected') {
             document.getElementById('myDayCount').textContent = '—';
             document.getElementById('overdueCount').textContent = '—';
             document.getElementById('dueTodayCount').textContent = '—';
-            document.getElementById('tasksContainer').textContent = 'Microsoft To Do unavailable.';
         }
         renderBriefing(calendar.value, tasks.value, new Date());
         return { calendar: calendar.value, tasks: tasks.value, now };
@@ -852,25 +792,6 @@ function calendarAccent(event) {
     return event.labels[0] === 'Your calendar' ? 'agenda-primary' : 'agenda-shared';
 }
 
-function renderNextEvent(event, now, partial) {
-    const card = document.getElementById('nextEventCard');
-    card.className = event ? calendarAccent(event) : '';
-    card.textContent = event ? '' : partial
-        ? 'No upcoming start time from available calendars.' : 'No upcoming start time.';
-    if (!event) return;
-    const time = document.createElement('time');
-    time.className = 'next-event-time';
-    time.dateTime = event.startsAt.toISOString();
-    time.textContent = kelownaEventTime(event.startsAt, kelownaDay(event.startsAt) !== kelownaDay(now));
-    const title = document.createElement('p');
-    title.className = 'next-event-title';
-    title.textContent = event.subject || 'Untitled event';
-    const source = document.createElement('span');
-    source.className = 'row-details';
-    source.textContent = event.labels.join(' / ') + (partial ? ' · Partial calendar coverage' : '');
-    card.append(time, title, source);
-}
-
 function agendaDateLabel(date) {
     return new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', month: 'short', day: 'numeric' })
         .format(new Date(kelownaDay(date) + 'T12:00:00Z'));
@@ -956,86 +877,28 @@ async function loadCalendar(headers, now) {
 
     const upcoming = events.filter(event => event.endsAt > now);
     document.getElementById('calendarCount').textContent = upcoming.length + (partial ? ' (partial)' : '');
-    const next = upcoming.find(event => event.startsAt >= now && !event.isAllDay);
-    renderNextEvent(next, now, partial);
     return { today: today.length, partial, unavailable, todayRows: today.map(event => agendaEventLine(event, false)) };
-}
-
-function taskReminderLabel(task) {
-    if (!task.isReminderOn) return '';
-    const { dateTime, timeZone } = task.reminderDateTime ?? {};
-    if (!dateTime) return 'Reminder on · Time unavailable';
-    const hasOffset = /(?:Z|[+-]\d{2}:\d{2})$/i.test(dateTime);
-    const date = graphEventTime({ dateTime });
-    if (!Number.isFinite(+date)) return 'Reminder on · Time unavailable';
-    if (hasOffset || /^(UTC|Etc\/UTC)$/i.test(timeZone || '')) {
-        return 'Reminder: ' + agendaDateLabel(date) + ' · ' + kelownaEventTime(date, false) + ' Kelowna time';
-    }
-    if (!timeZone) return 'Reminder on · Time zone unavailable';
-    const local = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'UTC', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
-    }).format(date);
-    return 'Reminder: ' + local + ' (' + timeZone + ')';
 }
 
 async function loadTodo(headers, now) {
     const today = kelownaDay(now);
     const lists = await graphItems('https://graph.microsoft.com/v1.0/me/todo/lists', headers);
-    const groups = { Overdue: [], 'Due Today': [], Upcoming: [], 'No Due Date': [] };
+    let active = 0;
+    let overdue = 0;
+    let dueToday = 0;
     for (const list of lists) {
         const tasks = await graphItems('https://graph.microsoft.com/v1.0/me/todo/lists/'
             + encodeURIComponent(list.id) + '/tasks', headers);
         for (const task of tasks) {
             if (task.status === 'completed') continue;
             const due = task.dueDateTime?.dateTime?.slice(0, 10);
-            const group = !due ? 'No Due Date' : due > today ? 'Upcoming' : due === today ? 'Due Today' : 'Overdue';
-            groups[group].push({ title: task.title, due, important: task.importance === 'high', list: list.displayName, reminder: taskReminderLabel(task) });
+            active++;
+            if (due && due < today) overdue++;
+            if (due === today) dueToday++;
         }
     }
-    const container = document.getElementById('tasksContainer');
-    container.replaceChildren();
-    let active = 0;
-    for (const [name, tasks] of Object.entries(groups)) {
-        tasks.sort((a, b) => Number(b.important) - Number(a.important)
-            || (a.due || '').localeCompare(b.due || '')
-            || (a.title || '').localeCompare(b.title || ''));
-        const collapsible = (name === 'Upcoming' || name === 'No Due Date') && tasks.length > 0;
-        const heading = document.createElement(collapsible ? 'summary' : 'h3');
-        heading.className = 'task-group-title';
-        const reminders = tasks.filter(task => task.reminder).length;
-        heading.textContent = name + ' (' + tasks.length + ')'
-            + (reminders ? ' · ' + reminders + (reminders === 1 ? ' reminder' : ' reminders') : '');
-        let section = container;
-        if (collapsible) {
-            section = document.createElement('details');
-            section.className = 'later-tasks';
-            section.open = expandedTaskGroups.has(name);
-            section.addEventListener('toggle', () => {
-                if (section.open) expandedTaskGroups.add(name);
-                else expandedTaskGroups.delete(name);
-            });
-            container.append(section);
-        }
-        section.append(heading);
-        if (tasks.length) {
-            const rows = document.createElement('ul');
-            rows.className = 'task-list';
-            for (const task of tasks) {
-                const due = task.due ? new Date(task.due + 'T12:00:00Z').toLocaleDateString('en-CA', {
-                    timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric'
-                }) : '';
-                const details = [task.important ? 'Important' : '', due ? 'Due ' + due : 'No due date', task.list, task.reminder].filter(Boolean);
-                rows.append(detailRow(task.important ? 'task-item task-important' : 'task-item',
-                    task.title || 'Untitled task', details.join(' · ') || 'No due date'));
-            }
-            section.append(rows);
-        }
-        active += tasks.length;
-    }
-    const overdue = groups.Overdue.length;
     document.getElementById('myDayCount').textContent = active;
     document.getElementById('overdueCount').textContent = overdue;
-    const dueToday = groups['Due Today'].length;
     document.getElementById('dueTodayCount').textContent = dueToday;
     return { active, overdue, today: dueToday };
 }
@@ -1286,126 +1149,6 @@ async function loadTodo(headers, now) {
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden && countdownRemote) void refreshCountdown(false);
         });
-        // Separate from Launchpad / Idea Garden storage.
-        (() => {
-            const key = 'murray-dashboard-ideas-v1';
-            const text = document.getElementById('ideaText');
-            const destination = document.getElementById('ideaDestination');
-            const list = document.getElementById('ideasList');
-            const status = document.getElementById('ideasStatus');
-            const button = document.getElementById('saveIdeaButton');
-            const gardenUrl = 'https://daily-planner-launchpad.navybetta5.chatgpt.site/?view=ideas';
-            const gardenOrigin = new URL(gardenUrl).origin;
-            let transfer = null;
-            function sendToGarden(idea) {
-                if (transfer) { status.textContent = 'Finish the current Idea Garden transfer first.'; return; }
-                const popup = window.open(gardenUrl, 'murray-idea-garden');
-                if (!popup) { status.textContent = 'Saved in Dashboard only. Allow popups, then click Add to garden beside the idea.'; return; }
-                const requestId = crypto.randomUUID();
-                const payload = {id: 'dashboard-' + idea.id, text: idea.text, dest: idea.dest, created: idea.created};
-                const finish = () => { clearInterval(transfer.timer); transfer = null; };
-                const started = Date.now();
-                const timer = setInterval(() => {
-                    if (popup.closed || Date.now() - started > 180000) {
-                        finish(); button.disabled = false;
-                        status.textContent = 'Saved in Dashboard; garden receipt not confirmed. Click Add to garden to retry safely.';
-                        return;
-                    }
-                    popup.postMessage({channel: 'murray-idea-garden-v1', type: 'ping', requestId}, gardenOrigin);
-                }, 700);
-                transfer = {popup, requestId, payload, timer, finish, localId: idea.id};
-                status.textContent = 'Saved in Dashboard. Waiting for Idea Garden—sign in there if asked.';
-            }
-            window.addEventListener('message', event => {
-                const t = transfer, m = event.data;
-                if (!t || event.origin !== gardenOrigin || event.source !== t.popup || !m ||
-                    m.channel !== 'murray-idea-garden-v1' || m.requestId !== t.requestId) return;
-                if (m.type === 'ready') {
-                    t.popup.postMessage({channel: m.channel, type: 'add', requestId: t.requestId, idea: t.payload}, gardenOrigin);
-                } else if (m.type === 'saved' && m.ideaId === t.payload.id) {
-                    t.finish(); button.disabled = false;
-                    try {
-                        const items = read(); const idea = items.find(i => i.id === t.localId);
-                        if (idea) idea.gardenSavedAt = new Date().toISOString();
-                        localStorage.setItem(key, JSON.stringify(items)); render(items);
-                        status.textContent = 'Saved in Dashboard and confirmed in Idea Garden.';
-                    } catch { status.textContent = 'Idea Garden confirmed the save. Dashboard receipt could not be stored.'; }
-                } else if (m.type === 'failed') {
-                    t.finish(); button.disabled = false;
-                    status.textContent = 'Saved in Dashboard only. Idea Garden could not save; check its browser storage and retry.';
-                }
-            });
-            function read() {
-                const raw = localStorage.getItem(key);
-                if (raw === null) return [];
-                const items = JSON.parse(raw);
-                if (!Array.isArray(items) || !items.every(i => i && typeof i.id === 'string' &&
-                    typeof i.text === 'string' && typeof i.dest === 'string' &&
-                    typeof i.created === 'string' && Number.isFinite(Date.parse(i.created)))) {
-                    throw new Error('Invalid saved ideas');
-                }
-                return items;
-            }
-            function render(items) {
-                list.replaceChildren();
-                if (!items.length) {
-                    const empty = document.createElement('p');
-                    empty.className = 'subtitle'; empty.textContent = 'Your next idea starts here.';
-                    list.append(empty); return;
-                }
-                for (const idea of items.slice().reverse()) {
-                    const row = document.createElement('article'); row.className = 'idea-entry';
-                    const content = document.createElement('div');
-                    const body = document.createElement('p'); body.textContent = idea.text;
-                    const meta = document.createElement('small');
-                    meta.textContent = idea.dest + ' · ' + new Date(idea.created).toLocaleDateString();
-                    if (idea.gardenSavedAt) meta.textContent += ' · Added to garden';
-                    const share = document.createElement('button');
-                    share.type = 'button'; share.textContent = 'Add to garden';
-                    share.onclick = () => sendToGarden(idea);
-                    const remove = document.createElement('button');
-                    remove.type = 'button'; remove.textContent = 'Delete';
-                    remove.setAttribute('aria-label', 'Delete idea: ' + idea.text.slice(0, 80));
-                    remove.onclick = () => {
-                        if (!confirm('Delete this Dashboard copy? Any Idea Garden copy is kept.')) return;
-                        try {
-                            const remaining = read().filter(i => i.id !== idea.id);
-                            localStorage.setItem(key, JSON.stringify(remaining));
-                            render(remaining); status.textContent = 'Idea deleted.';
-                            text.focus();
-                        } catch { status.textContent = 'Could not delete this idea. Saved data has been kept.'; }
-                    };
-                    content.append(body, meta); row.append(content, share, remove); list.append(row);
-                }
-            }
-            function reload() {
-                try { render(read()); button.disabled = false; }
-                catch {
-                    button.disabled = true;
-                    status.textContent = 'Could not read saved ideas. Existing data has been kept. Check browser storage before saving.';
-                }
-            }
-            document.getElementById('ideasForm').onsubmit = event => {
-                event.preventDefault();
-                const value = text.value.trim();
-                if (!value) { status.textContent = 'Type an idea first.'; text.focus(); return; }
-                try {
-                    const items = read();
-                    if (transfer) { status.textContent = 'Finish the current Idea Garden transfer first.'; return; }
-                    const idea = { id: crypto.randomUUID(), text: value, dest: destination.value, created: new Date().toISOString() };
-                    items.push(idea);
-                    localStorage.setItem(key, JSON.stringify(items));
-                    render(items); text.value = ''; status.textContent = 'Saved in this browser.'; text.focus();
-                    sendToGarden(idea);
-                } catch {
-                    status.textContent = 'Could not save. Your text is still here; check browser storage and try again.';
-                }
-            };
-            window.addEventListener('storage', event => {
-                if (event.key === key || event.key === null) { status.textContent = ''; reload(); }
-            });
-            reload();
-        })();
         // Read-only Remy cloud snapshot. Keep unavailable data distinct from zero.
         function remyWeek(walks, now) {
             const today = new Date(kelownaDay(now) + 'T12:00:00-07:00');
