@@ -185,7 +185,15 @@
         #briefingText, #calendarContainer p { line-height: 1.45; }
         #draftStatus:empty, #lastUpdated:empty { display: none; }
         #lastUpdated { margin-top: 10px; }
-        .countdown-row { display: grid; grid-template-columns: minmax(0, 19rem); margin: 12px 0; }
+        .countdown-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:12px 0 }
+        @media(max-width:700px){ .countdown-row {grid-template-columns:1fr} }
+        .countdown-row .top-card {overflow-wrap:anywhere;border-top:3px solid #38bdf8}
+        #eventEditor {background:#1e293b;color:white;color-scheme:dark;border:1px solid #64748b;border-radius:16px;width:min(340px,80vw);padding:20px}
+        #eventEditor::backdrop {background:#020617aa}
+        #eventEditor input {display:block;width:100%;box-sizing:border-box;padding:10px;font:inherit;margin:6px 0 16px;border:1px solid #64748b;border-radius:8px;background:#0f172a;color:white}
+        #eventEditor button,.countdown-row button {cursor:pointer;border:1px solid #64748b;background:#24354e;color:white;border-radius:8px;padding:9px 15px;margin:8px 4px 0 0}
+        #eventEditor button[type=submit] {background:#075985}
+        #clearEvent {color:#fecaca!important}
         .top-card { min-width: 0; min-height: 0; margin: 0; padding: 12px; }
         .top-card h3 { margin: 0 0 6px; font-size: .95rem; }
         .top-card .big { font-size: 1.65rem; overflow-wrap: anywhere; }
@@ -320,17 +328,20 @@
             <div id="calendarContainer">Sign in to see your Outlook agenda.</div>
         </div>
         </div>
-    <div class="countdown-row">
-        <div class="top-card">
-            <h3>Countdown</h3>
-            <div id="countdownName">Belgium Trip</div>
-            <div class="big" id="countdownDays">0</div>
-            <button id="editCountdown" type="button">Edit</button>
-            <button id="connectCountdown" type="button" hidden>Sync countdown</button>
-            <button id="publishCountdown" type="button" hidden>Use this countdown</button>
-            <p id="countdownStatus" class="subtitle" role="status"></p>
-        </div>
-    </div>
+    <div class="countdown-row" id="eventCards"></div>
+    <button id="connectCountdown" type="button" hidden>Sync countdowns</button>
+    <button id="publishCountdown" type="button" hidden>Use these countdowns</button>
+    <p id="countdownStatus" class="subtitle" role="status"></p>
+    <dialog id="eventEditor" aria-labelledby="eventHeading">
+        <form>
+            <h3 id="eventHeading"></h3>
+            <label>Event name<input id="eventName" maxlength="120" required pattern=".*\S.*"></label>
+            <label>Event date<input type="date" id="eventDate" required max="9999-12-31"></label>
+            <button type="submit">Save</button>
+            <button type="button" id="cancelEvent">Cancel</button>
+            <button type="button" id="clearEvent">Clear</button>
+        </form>
+    </dialog>
     </main>
     <section class="activity-section" id="dashboard-activity" aria-labelledby="activityHeading">
         <div class="activity-heading"><h2 id="activityHeading">Activity totals <small>All time</small></h2>
@@ -374,7 +385,7 @@
         </div>
     </div>
     <script>
-        const VERSION = '1.14.0';
+        const VERSION = '1.15.0';
 document.getElementById('dashboardVersion').textContent = 'v' + VERSION;
         let pca = null;
         const signInButton = document.getElementById('signInButton');
@@ -888,7 +899,10 @@ async function loadTodo(headers, now) {
         const countdownFilename = 'countdown.json';
         const countdownDrive = 'https://graph.microsoft.com/v1.0/me/drive/';
         const countdownStatus = document.getElementById('countdownStatus');
-        const countdownEdit = document.getElementById('editCountdown');
+        const cards = document.getElementById('eventCards');
+        const editor = document.getElementById('eventEditor');
+        const eventTitle = document.getElementById('eventName');
+        const eventDate = document.getElementById('eventDate');
         const countdownConnect = document.getElementById('connectCountdown');
         const countdownPublish = document.getElementById('publishCountdown');
         let countdownAccountId;
@@ -896,6 +910,16 @@ async function loadTodo(headers, now) {
         let countdownBusy = false;
 
         function validCountdown(value) {
+            return Array.isArray(value?.events)
+                ? value.events.length === 3 && value.events.every(item => item === null || validEvent(item))
+                : validEvent(value);
+        }
+
+        function eventsOf(value) {
+            return value.events ?? [value,null,null];
+        }
+
+        function validEvent(value) {
             if (typeof value?.name !== 'string' || !value.name.trim() || value.name.length > 120
                 || typeof value.target !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value.target)) return false;
             const date = new Date(value.target);
@@ -905,6 +929,11 @@ async function loadTodo(headers, now) {
         function localCountdown() {
             const defaults = { name: 'Belgium Trip', target: '2026-12-01' };
             try {
+                const stored = localStorage.getItem('dashboardCountdowns');
+                if (stored) {
+                    const parsed = JSON.parse(stored);
+                    if (validCountdown(parsed)) return parsed;
+                }
                 const saved = { name: localStorage.getItem('countdownName') || defaults.name,
                     target: localStorage.getItem('countdownTarget') || defaults.target };
                 if (validCountdown(saved)) return saved;
@@ -913,11 +942,28 @@ async function loadTodo(headers, now) {
         }
 
         function updateCountdown() {
-            const { name, target } = countdownRemote?.value ?? localCountdown();
-            document.getElementById('countdownName').textContent = name;
-            const days = (Date.parse(target) - Date.parse(kelownaDay(new Date()))) / dayMs;
-            document.getElementById('countdownDays').textContent = days;
-            countdownEdit.disabled = countdownBusy;
+            const today = Date.parse(kelownaDay(new Date()));
+            const events = eventsOf(countdownRemote?.value ?? localCountdown());
+            events.forEach((item,i) => {
+                let card = cards.children[i];
+                if (!card) {
+                    card = document.createElement('section');
+                    card.className = 'top-card';
+                    card.innerHTML = '<h3></h3><div></div><div class="big"></div><div class="subtitle"></div><button type="button"></button>';
+                    cards.append(card);
+                    card.querySelector('button').onclick = () => editCountdown(i);
+                }
+                const [heading,title,total,date,button] = card.children;
+                heading.textContent = 'Countdown ' + (i+1);
+                title.textContent = item?.name ?? '';
+                const days = item ? (Date.parse(item.target) - today) / dayMs : 0;
+                total.textContent = !item ? '' : days === 0 ? 'Today' :
+                    Math.abs(days) + (Math.abs(days) === 1 ? ' day' : ' days') + (days < 0 ? ' ago' : '');
+                date.textContent = item ? new Date(item.target).toLocaleDateString('en-CA',
+                    {month:'short', day:'numeric', year:'numeric', timeZone:'UTC'}) : '';
+                button.textContent = item ? 'Edit' : 'Add event';
+                button.disabled = countdownBusy;
+            });
             countdownConnect.disabled = countdownBusy;
             countdownPublish.disabled = countdownBusy;
             countdownConnect.hidden = !accountForRefresh || Boolean(countdownRemote);
@@ -1021,13 +1067,13 @@ async function loadTodo(headers, now) {
                 countdownRemote = remote;
                 countdownStatus.textContent = remote.value
                     ? 'Synced with OneDrive.'
-                    : 'To start syncing, select Use this countdown on the device with the correct date.';
+                    : 'To start syncing, select Use these countdowns on the device with the correct date.';
             } catch (error) {
                 const detail = error instanceof CountdownConnectionError ? error.message : 'Network or browser error';
                 if (interactive || countdownRemote || !detail.startsWith('Microsoft sign-in')) {
                     countdownStatus.textContent = 'Countdown sync stopped: ' + detail + '.';
                 } else {
-                    countdownStatus.textContent = 'Saved in this browser. Select Sync countdown to share it across devices.';
+                    countdownStatus.textContent = 'Saved in this browser. Select Sync countdowns to share it across devices.';
                 }
             } finally {
                 countdownBusy = false;
@@ -1075,7 +1121,7 @@ async function loadTodo(headers, now) {
                 const saved = await readCountdown(token);
                 if (accountForRefresh?.homeAccountId !== account.homeAccountId) return;
                 countdownRemote = saved;
-                countdownStatus.textContent = saved.value?.name === value.name && saved.value?.target === value.target
+                countdownStatus.textContent = saved.value && JSON.stringify(eventsOf(saved.value)) === JSON.stringify(eventsOf(value))
                     ? 'Saved to OneDrive.' : 'OneDrive changed. Showing the current shared countdown.';
             } catch (error) {
                 if (error instanceof DashboardFileConflict) {
@@ -1091,34 +1137,56 @@ async function loadTodo(headers, now) {
             }
         }
 
-        function editCountdown() {
-            const current = countdownRemote?.value ?? localCountdown();
-            const name = prompt('Countdown name', current.name)?.trim();
-            if (name == null) return;
-            const target = prompt('Target date (YYYY-MM-DD)', current.target)?.trim();
-            if (target == null) return;
-            const value = { name, target };
-            if (!validCountdown(value)) {
-                countdownStatus.textContent = 'Enter a name and a valid date in YYYY-MM-DD format.';
-                return;
+        function editCountdown(index) {
+            const current = () => eventsOf(countdownRemote?.value ?? localCountdown());
+            const original = current()[index];
+            const accountId = accountForRefresh?.homeAccountId;
+            const shared = Boolean(countdownRemote?.value);
+            const clear = document.getElementById('clearEvent');
+            document.getElementById('eventHeading').textContent = 'Countdown ' + (index+1);
+            eventTitle.value = original?.name ?? '';
+            eventDate.value = original?.target ?? '';
+            clear.hidden = !original;
+            function commit(item) {
+                if (countdownBusy || accountId !== accountForRefresh?.homeAccountId ||
+                    shared !== Boolean(countdownRemote?.value) ||
+                    JSON.stringify(original) !== JSON.stringify(current()[index])) {
+                    editor.close();
+                    countdownStatus.textContent = 'Sync in progress or event changed. Please reopen the editor.';
+                    return;
+                }
+                const events = current().slice();
+                events[index] = item;
+                const value = {events};
+                if (shared) {
+                    editor.close();
+                    void saveSharedCountdown(value);
+                    return;
+                }
+                try {
+                    localStorage.setItem('dashboardCountdowns', JSON.stringify(value));
+                    countdownStatus.textContent = 'Saved on this device.';
+                    editor.close();
+                    updateCountdown();
+                } catch { alert('This browser could not save your countdowns.'); }
             }
-            if (countdownRemote?.value) {
-                void saveSharedCountdown(value);
-                return;
-            }
-            try {
-                localStorage.setItem('countdownName', name);
-                localStorage.setItem('countdownTarget', target);
-                countdownStatus.textContent = countdownRemote
-                    ? 'Saved on this device. Select Use this countdown to sync it.'
-                    : 'Saved in this browser.';
-            } catch {
-                countdownStatus.textContent = 'This browser could not save the countdown.';
-            }
-            updateCountdown();
+            editor.querySelector('form').onsubmit = e => {
+                e.preventDefault();
+                const item = {name:eventTitle.value.trim(),target:eventDate.value};
+                if (validEvent(item)) commit(item);
+            };
+            clear.onclick = () => { if (confirm('Clear this countdown?')) commit(null); };
+            editor.showModal();
         }
-
-        countdownEdit.addEventListener('click', editCountdown);
+        document.getElementById('cancelEvent').onclick = () => editor.close();
+        eventDate.onclick = () => {
+            try { eventDate.showPicker?.(); } catch { /* Native date control remains available. */ }
+        };
+        let renderedDay = kelownaDay(new Date());
+        setInterval(() => {
+            const today = kelownaDay(new Date());
+            if (today !== renderedDay) { renderedDay = today; updateCountdown(); }
+        }, 30000);
         countdownConnect.addEventListener('click', () => refreshCountdown(true));
         countdownPublish.addEventListener('click', () => saveSharedCountdown(localCountdown()));
         document.addEventListener('visibilitychange', () => {
@@ -1268,7 +1336,7 @@ async function loadTodo(headers, now) {
                     ? 'Could not sync ' + failed.join(' and ') + ' with OneDrive. Reopen the dashboard to retry.'
                     : results.some(result => result.value) ? 'Saved activity totals are synced with OneDrive.' : '';
             } catch {
-                activitySyncStatus.textContent = 'Connect OneDrive with Sync countdown to sync saved activity totals.';
+                activitySyncStatus.textContent = 'Connect OneDrive with Sync countdowns to sync saved activity totals.';
             } finally {
                 activitySyncRunning = false;
                 if (activitySyncAgain) {
@@ -1448,5 +1516,3 @@ shareWindow = window.open(shareUrl, 'parkedProjects',
 </body>
 
 </html>
-
-
