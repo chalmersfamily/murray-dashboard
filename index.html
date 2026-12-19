@@ -385,7 +385,7 @@
         </div>
     </div>
     <script>
-        const VERSION = '1.15.0';
+        const VERSION = '1.15.1';
 document.getElementById('dashboardVersion').textContent = 'v' + VERSION;
         let pca = null;
         const signInButton = document.getElementById('signInButton');
@@ -1352,7 +1352,7 @@ async function loadTodo(headers, now) {
 
         // WinterFit shares aggregate totals only, after explicit approval in its signed-in window.
         (() => {
-            const origin='https://winter-fit.mgchalmers.chatgpt.site',channel='murray-fitness-totals-v1';
+            const origin='https://winterfit-staging.chalmersfamily.workers.dev',channel='murray-fitness-totals-v1';
             const key='murray-dashboard-fitness-totals-v1',status=document.getElementById('fitnessConnectionStatus');
             const connect=document.getElementById('connectWinterFit');
             const tiles=[...document.querySelectorAll('.activity-tile')];
