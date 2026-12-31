@@ -245,6 +245,7 @@
         #outlookBriefStatus:empty { display: none; }
         .briefing-card #briefingText { margin: 8px 0 14px; }
         #outlookBriefText { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+        #outlookBriefText a { color: #bae6fd; text-decoration: underline; }
         .briefing-card #refreshBriefing:enabled { background: #bae6fd; border-color: #bae6fd; color: #0f172a; }
         .activity-heading > div { display: flex; flex-wrap: wrap; gap: 6px; }
         .activity-heading button { min-height: 44px; }
@@ -385,7 +386,7 @@
         </div>
     </div>
     <script>
-        const VERSION = '1.15.1';
+        const VERSION = '1.15.2';
 document.getElementById('dashboardVersion').textContent = 'v' + VERSION;
         let pca = null;
         const signInButton = document.getElementById('signInButton');
@@ -575,6 +576,118 @@ function checkOutlookBrief() {
 document.addEventListener('visibilitychange', checkOutlookBrief);
 setInterval(checkOutlookBrief, 5 * 60 * 1000);
 
+function outlookWebUrl(value) {
+    if (!value || !/^https?:\/\//i.test(value) || /[\s\\]/.test(value)) return null;
+    try {
+        const url = new URL(value);
+        return url.username || url.password ? null : url;
+    } catch {
+        return null;
+    }
+}
+
+function outlookBriefLink(href, label = '') {
+    const url = outlookWebUrl(href);
+    if (!url) return null;
+
+    const safeLinks = url.hostname.endsWith('.safelinks.protection.outlook.com')
+        || url.hostname === 'safelinks.protection.outlook.com';
+    // Read the destination only for the label. Keep the full Outlook URL for navigation.
+    const destination = safeLinks ? outlookWebUrl(url.searchParams.get('url')) : url;
+    const site = destination?.hostname.replace(/^www\./, '') || 'Outlook Safe Links';
+    const shortLabel = label.trim().replace(/\s+/g, ' ');
+    const link = document.createElement('a');
+    link.setAttribute('href', href);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = shortLabel && shortLabel.length <= 100 && !/https?:\/\//i.test(shortLabel)
+        ? shortLabel
+        : 'Open ' + site;
+    return link;
+}
+
+function appendOutlookBriefText(target, text) {
+    let offset = 0;
+    for (const match of text.matchAll(/\bhttps?:\/\/[^\s<>"\u201c\u201d]+/gi)) {
+        let href = match[0];
+        while (href) {
+            const end = href.at(-1);
+            const opener = { ')': '(', ']': '[', '}': '{' }[end];
+            const unmatched = opener && href.split(end).length > href.split(opener).length;
+            if (!unmatched && !/[.,;!?'’]/.test(end)) break;
+            href = href.slice(0, -1);
+        }
+        const link = outlookBriefLink(href);
+        if (!link) continue;
+        target.append(text.slice(offset, match.index), link);
+        offset = match.index + href.length;
+    }
+    target.append(text.slice(offset));
+}
+
+function renderOutlookBrief(body) {
+    const result = document.createDocumentFragment();
+    if (body.contentType.toLowerCase() === 'text') {
+        appendOutlookBriefText(result, body.content.trimEnd());
+        return result;
+    }
+
+    // Outlook markup stays in an inert template. Only text and new links enter the dashboard.
+    const template = document.createElement('template');
+    template.innerHTML = body.content;
+    const block = /^(ADDRESS|ARTICLE|BLOCKQUOTE|DIV|H[1-6]|LI|OL|P|PRE|SECTION|TABLE|TR|UL)$/;
+    const ignored = /^(HEAD|SCRIPT|STYLE|TEMPLATE|NOSCRIPT|IFRAME|OBJECT)$/;
+    let pending = '';
+    let atLineStart = true;
+
+    function lineBreak(force = false) {
+        pending = pending.replace(/[ \t]+$/, '');
+        if (!atLineStart || force) pending += '\n';
+        atLineStart = true;
+    }
+
+    function append(node, preformatted = false) {
+        if (node.nodeType === Node.TEXT_NODE) {
+            let text = preformatted ? node.data : node.data.replace(/[ \t\r\n\f]+/g, ' ');
+            if (!preformatted && (atLineStart || pending.endsWith(' '))) text = text.trimStart();
+            if (text) {
+                pending += text;
+                atLineStart = pending.endsWith('\n');
+            }
+            return;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE || node.namespaceURI !== 'http://www.w3.org/1999/xhtml'
+            || ignored.test(node.tagName) || node.hidden) return;
+        if (node.tagName === 'BR') {
+            lineBreak(true);
+            return;
+        }
+        if (node.tagName === 'A') {
+            const link = outlookBriefLink(node.getAttribute('href'), node.textContent);
+            if (link) {
+                appendOutlookBriefText(result, pending);
+                result.append(link);
+                pending = '';
+                atLineStart = false;
+                return;
+            }
+        }
+        const isBlock = block.test(node.tagName);
+        if (isBlock) lineBreak();
+        if (node.tagName === 'LI') {
+            pending += '• ';
+            atLineStart = false;
+        }
+        for (const child of node.childNodes) append(child, preformatted || node.tagName === 'PRE');
+        if (isBlock) lineBreak();
+        if (/^(TD|TH)$/.test(node.tagName) && !atLineStart) pending += ' ';
+    }
+
+    for (const node of template.content.childNodes) append(node);
+    appendOutlookBriefText(result, pending.trimEnd());
+    return result;
+}
+
 async function loadOutlookBrief(interactive) {
     if (outlookBriefButton.disabled) return;
     const account = accountForRefresh;
@@ -612,7 +725,7 @@ async function loadOutlookBrief(interactive) {
         const response = await fetch(url, {
             headers: {
                 Authorization: 'Bearer ' + mail.accessToken,
-                Prefer: 'outlook.body-content-type="text"'
+                Prefer: 'outlook.body-content-type="html"'
             },
             cache: 'no-store',
             signal: AbortSignal.timeout(15000)
@@ -633,12 +746,12 @@ async function loadOutlookBrief(interactive) {
         }
 
         const body = matches[0].body;
-        if (body?.contentType?.toLowerCase() !== 'text' || !body.content?.trim()) {
-            throw new Error('Outlook did not return the brief as text');
+        if (!['text', 'html'].includes(body?.contentType?.toLowerCase()) || !body.content?.trim()) {
+            throw new Error('Outlook did not return the brief body');
         }
         if (kelownaDay(new Date()) !== day) return;
+        outlookBriefText.replaceChildren(renderOutlookBrief(body));
         loadedOutlookBriefDay = day;
-        outlookBriefText.textContent = body.content.trimEnd();
         outlookBrief.hidden = false;
         outlookBriefStatus.textContent = 'Loaded from your Outlook Inbox.';
     } catch {
